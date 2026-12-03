@@ -50,8 +50,24 @@
     const pick = card.querySelector(".pick");
     // Клик по карточке переключает выбор (кроме кликов по qty-контролам)
     card.addEventListener("click", (e) => {
-      if (e.target.closest(".qty-row")) { e.preventDefault(); return; }
-      if (e.target !== pick) pick.checked = !pick.checked;
+      // 1. Игнорируем клики по элементам управления, ссылкам и кнопкам
+      if (e.target.closest(".qty-row") || e.target.closest("a") || e.target.closest("button")) {
+        return;
+      }
+
+      // 2. Если клик был не по самому инпуту
+      if (e.target !== pick) {
+        // Проверяем, не был ли клик по <label>, связанному с этим инпутом.
+        // Если да, браузер уже сам переключил чекбокс, и нам не нужно делать это повторно.
+        const label = e.target.closest("label");
+        const isNativeLabel = label && (label.control === pick || label.htmlFor === pick.id);
+        
+        if (!isNativeLabel) {
+          pick.checked = !pick.checked;
+        }
+      }
+      
+      // 3. Обновляем состояние
       refresh();
     });
     pick.addEventListener("change", refresh);
