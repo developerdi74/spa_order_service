@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Страница не найдена{% endblock %}
+{% block content %}
+<main class="wrap narrow">
+  <div class="card done-card">
+    <div class="done-emoji">🤔</div>
+    <h1>404 — не найдено</h1>
+    <p class="muted">Такого кабинета или страницы нет.</p>
+    <a class="btn btn-primary" href="{{ url_for('index') }}">На главную</a>
+  </div>
+</main>
+{% endblock %}

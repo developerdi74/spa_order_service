@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Заказ — {{ room['title'] or ('Кабинет ' ~ room['number']) }}{% endblock %}
+{% block bodyclass %}client-page{% endblock %}
+{% block content %}
+<main class="wrap">
+  <header class="room-header">
+    <div class="room-badge">{{ room['number'] }}</div>
+    <div>
+      <h1>{{ room['title'] or ('Кабинет ' ~ room['number']) }}</h1>
+      <p class="muted">Выберите, что принести — можно несколько позиций.</p>
+    </div>
+  </header>
+
+  {% if not products %}
+    <div class="card empty">
+      <p>😔 Список пуст — товары ещё не заложены.</p>
+    </div>
+  {% else %}
+    <form id="order-form" method="post" action="{{ url_for('submit_order', number=room['number']) }}">
+      <div class="grid">
+        {% for p in products %}
+          <label class="product-card" data-id="{{ p['id'] }}">
+            <input type="checkbox" name="item" value="{{ p['id'] }}" class="visually-hidden pick">
+            {% if p['image'] %}
+              <img src="{{ url_for('static', filename='uploads/' + p['image']) }}" alt="{{ p['name'] }}" loading="lazy">
+            {% else %}
+              <div class="ph">🫖</div>
+            {% endif %}
+            <div class="p-body">
+              <span class="check">✓</span>
+              <strong>{{ p['name'] }}</strong>
+              {% if p['description'] %}<small>{{ p['description'] }}</small>{% endif %}
+              <span class="price">{{ '%g'|format(p['price']) }} ₽</span>
+            </div>
+            <div class="qty-row" hidden>
+              <button type="button" class="qty-btn" data-act="minus">−</button>
+              <input type="number" class="qty-input" name="qty" value="1" min="1" max="99" inputmode="numeric">
+              <button type="button" class="qty-btn" data-act="plus">+</button>
+            </div>
+          </label>
+        {% endfor %}
+      </div>
+
+      <section class="card extras">
+        <label>Комментарий (по желанию)
+          <textarea name="comment" rows="2" maxlength="300" placeholder="Например: чай без сахара, принести через 10 минут"></textarea>
+        </label>
+        <label>Телефон (по желанию)
+          <input type="tel" name="phone" maxlength="30" placeholder="+7 ...">
+        </label>
+        <div class="summary">
+          <span id="picked-count">Ничего не выбрано</span>
+          <span id="picked-total"></span>
+        </div>
+        <button type="submit" id="send-btn" class="btn btn-primary btn-big" disabled>
+          Отправить заказ
+        </button>
+        {% if not telegram_ready %}
+          <p class="warn-note">⚠️ Telegram не настроен — заказы будут сохраняться в базе и попадать в админку. Настройте <code>TELEGRAM_BOT_TOKEN</code> и <code>TELEGRAM_CHAT_ID</code>.</p>
+        {% endif %}
+      </section>
+    </form>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.ROOM_NUMBER = "{{ room['number'] }}";
+</script>
+<script src="{{ url_for('static', filename='js/room.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Админка — Кабинеты{% endblock %}
+{% block content %}
+<main class="wrap">
+  {% include "admin/_nav.html" %}
+
+  <section class="card">
+    <h2>Добавить кабинет</h2>
+    <form method="post" class="prod-form">
+      <div class="frow">
+        <label>Номер кабинета *
+          <input name="number" required maxlength="20" placeholder="101">
+        </label>
+        <label>Название
+          <input name="title" maxlength="60" placeholder="Кабинет 101 (массаж)">
+        </label>
+      </div>
+      <button class="btn btn-primary" type="submit">Добавить</button>
+    </form>
+    <p class="muted">Ссылка для QR-кода: <code>order.spa-di.ru/room/&lt;номер&gt;</code></p>
+  </section>
+
+  <section class="card">
+    <h2>Кабинеты и QR-коды</h2>
+    <table class="tbl">
+      <thead><tr><th>№</th><th>Название</th><th>Ссылка / QR</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rooms %}
+        <tr>
+          <td><strong>{{ r['number'] }}</strong></td>
+          <td>{{ r['title'] }}</td>
+          <td>
+            <a href="{{ url_for('room_page', number=r['number']) }}" target="_blank">
+              order.spa-di.ru/room/{{ r['number'] }}
+            </a>
+            <br>
+            <img class="qr" alt="QR {{ r['number'] }}" loading="lazy"
+                 src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=https%3A%2F%2Forder.spa-di.ru%2Froom%2F{{ r['number'] }}">
+          </td>
+          <td class="actions">
+            <form method="post" action="{{ url_for('admin_delete_room', rid=r['id']) }}"
+                  onsubmit="return confirm('Удалить кабинет {{ r['number'] }}?')">
+              <button class="btn btn-sm btn-danger">🗑</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="muted">Кабинетов нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+{% endblock %}

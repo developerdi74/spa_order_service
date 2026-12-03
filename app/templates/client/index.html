@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Заказ из кабинета — SPA Order{% endblock %}
+{% block content %}
+<main class="wrap">
+  <header class="hero">
+    <h1>☕ SPA Order</h1>
+    <p>Мини-сервис заказов: гость сканирует QR-код в кабинете и выбирает напитки и угощения. Заказ мгновенно уходит в Telegram администратору.</p>
+  </header>
+
+  <section class="card">
+    <h2>Кабинеты</h2>
+    {% if rooms %}
+      <div class="room-links">
+        {% for r in rooms %}
+          <a class="btn btn-outline" href="{{ url_for('room_page', number=r['number']) }}">
+            {{ r['title'] or ('Кабинет ' ~ r['number']) }} →
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>Кабинетов пока нет. Добавьте их в <a href="{{ url_for('admin_rooms') }}">админке</a>.</p>
+    {% endif %}
+    <p class="muted">Формат ссылки для QR: <code>order.spa-di.ru/room/{номер кабинета}</code></p>
+  </section>
+
+  <section class="card">
+    <h2>Администрирование</h2>
+    <ul class="plain">
+      <li><a href="{{ url_for('admin_products') }}">🛠 Товары (заложенные позиции)</a></li>
+      <li><a href="{{ url_for('admin_rooms') }}">🚪 Кабинеты и QR-коды</a></li>
+      <li><a href="{{ url_for('admin_orders') }}">📦 История заказов</a></li>
+    </ul>
+  </section>
+</main>
+{% endblock %}
