@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Заказ принят{% endblock %}
+{% block content %}
+<main class="wrap narrow">
+  <div class="card done-card">
+    <div class="done-emoji">✅</div>
+    <h1>Заказ отправлен!</h1>
+    {% if order %}
+      <p class="muted">Кабинет №{{ order['room_number'] }} · заказ #{{ order['id'] }}</p>
+    {% else %}
+      <p class="muted">Кабинет №{{ room_number }}</p>
+    {% endif %}
+    <p>Администратор получил уведомление и скоро принесёт ваш заказ. 🫖</p>
+    <a class="btn btn-primary" href="{{ url_for('room_page', number=room_number) }}">Сделать ещё заказ</a>
+  </div>
+</main>
+{% endblock %}

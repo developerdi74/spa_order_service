@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Админка — Заказы{% endblock %}
+{% block content %}
+<main class="wrap">
+  {% include "admin/_nav.html" %}
+
+  <section class="card">
+    <h2>История заказов</h2>
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Кабинет</th><th>Состав</th><th>Сумма</th><th>Статус</th><th></th></tr></thead>
+      <tbody>
+      {% for o in orders %}
+        <tr>
+          <td>{{ o['id'] }}<br><small class="muted">{{ o['created_at'][11:] }}</small></td>
+          <td><strong>№{{ o['room_number'] }}</strong></td>
+          <td>
+            <ul class="plain small">
+              {% for it in o['items'] %}
+                <li>{{ it.name }}{% if it.qty > 1 %} × {{ it.qty }}{% endif %} — {{ '%g'|format(it.price * it.qty) }} ₽</li>
+              {% endfor %}
+            </ul>
+            {% if o['comment'] %}<small>💬 {{ o['comment'] }}</small>{% endif %}
+            {% if o['phone'] %}<small>📞 {{ o['phone'] }}</small>{% endif %}
+          </td>
+          <td>{{ '%g'|format(o['total']) }} ₽</td>
+          <td>
+            {% if o['status'] == 'sent' %}✅ отправлен
+            {% elif o['status'] == 'failed' %}❌ ошибка<br><small class="muted">{{ o['error'][:80] }}</small>
+            {% else %}🕓 новый{% endif %}
+          </td>
+          <td class="actions">
+            <form method="post" action="{{ url_for('admin_resend_order', oid=o['id']) }}">
+              <button class="btn btn-sm btn-outline" title="Отправить в Telegram повторно">🔁</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">Заказов пока нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+{% endblock %}

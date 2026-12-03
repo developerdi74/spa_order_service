@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Админка — Товары{% endblock %}
+{% block content %}
+<main class="wrap">
+  {% include "admin/_nav.html" %}
+  {% if not telegram_ready %}
+    <div class="flash flash-warn">⚠️ Telegram не настроен. Заказы сохраняются в базе; настройте TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID в .env для реальной отправки.</div>
+  {% endif %}
+
+  <section class="card">
+    <h2>{{ 'Редактировать товар' if edit else 'Добавить / обновить товар' }}</h2>
+    <form method="post" enctype="multipart/form-data" class="prod-form">
+      {% if edit %}<input type="hidden" name="product_id" value="{{ edit['id'] }}">{% endif %}
+      <div class="frow">
+        <label>Название *
+          <input name="name" required maxlength="80" value="{{ edit['name'] if edit else '' }}" placeholder="Чай">
+        </label>
+        <label>Цена, ₽
+          <input name="price" type="number" step="0.01" min="0" value="{{ edit['price'] if edit else '' }}" placeholder="150">
+        </label>
+      </div>
+      <label>Описание
+        <input name="description" maxlength="200" value="{{ edit['description'] if edit else '' }}" placeholder="Черный / зеленый">
+      </label>
+      <div class="frow">
+        <label>Фото
+          <input name="image" type="file" accept="image/*">
+        </label>
+        {% if edit and edit['image'] %}
+          <img class="thumb" src="{{ url_for('static', filename='uploads/' + edit['image']) }}" alt="">
+        {% endif %}
+      </div>
+      <div class="frow">
+        <button class="btn btn-primary" type="submit">{{ 'Сохранить' if edit else 'Заложить товар' }}</button>
+        {% if edit %}<a class="btn btn-outline" href="{{ url_for('admin_products') }}">Отмена</a>{% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Список товаров</h2>
+    <table class="tbl">
+      <thead><tr><th></th><th>Товар</th><th>Цена</th><th>Статус</th><th>Действия</th></tr></thead>
+      <tbody>
+      {% for p in products %}
+        <tr class="{{ 'inactive' if not p['is_active'] }}">
+          <td>
+            {% if p['image'] %}
+              <img class="thumb" src="{{ url_for('static', filename='uploads/' + p['image']) }}" alt="">
+            {% else %}<span class="ph-sm">🫖</span>{% endif %}
+          </td>
+          <td><strong>{{ p['name'] }}</strong><br><small class="muted">{{ p['description'] }}</small></td>
+          <td>{{ '%g'|format(p['price']) }} ₽</td>
+          <td>{{ '🟢 активен' if p['is_active'] else '⚪ скрыт' }}</td>
+          <td class="actions">
+            <a class="btn btn-sm btn-outline" href="{{ url_for('admin_products', edit=p['id']) }}">✏️</a>
+            <form method="post" action="{{ url_for('admin_toggle_product', pid=p['id']) }}">
+              <button class="btn btn-sm btn-outline" title="Показать/скрыть в кабинете">{{ '🙈' if p['is_active'] else '👁' }}</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_delete_product', pid=p['id']) }}"
+                  onsubmit="return confirm('Удалить товар «{{ p['name'] }}»?')">
+              <button class="btn btn-sm btn-danger">🗑</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="muted">Товаров нет — добавьте первые позиции выше.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+{% endblock %}
