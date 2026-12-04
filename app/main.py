@@ -24,11 +24,14 @@ import os
 import re
 import uuid
 
+from functools import wraps
+
 from flask import (
-    Flask, abort, flash, jsonify, redirect, render_template,
+    Flask, abort, flash, jsonify, redirect, render_template,session, 
     request, url_for,
 )
 from werkzeug.utils import secure_filename
+from werkzeug.security import check_password_hash
 
 from app import config, models
 from app.telegram import send_order_to_telegram, format_order_text
@@ -197,12 +200,49 @@ def order_done(number):
 
 # ---------------- Админка ----------------
 
+# --- Декоратор защиты ---
+def requires_login(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get('admin_logged_in'):
+            flash('Требуется авторизация', 'error')
+            return redirect(url_for('admin_login', next=request.url))
+        return f(*args, **kwargs)
+    return decorated_function
+
+# --- Роуты входа/выхода ---
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    if session.get('admin_logged_in'):
+        return redirect(url_for("admin_index"))
+        
+    if request.method == "POST":
+        login = request.form.get("login", "").strip()
+        password = request.form.get("password", "")
+        
+        if login == config.ADMIN_LOGIN and check_password_hash(config.ADMIN_PASSWORD_HASH, password):
+            session['admin_logged_in'] = True
+            flash("Вы успешно вошли", "success")
+            return redirect(request.args.get("next") or url_for("admin_index"))
+            
+        flash("Неверный логин или пароль", "error")
+        
+    return render_template("admin/login.html")
+
+@app.route("/admin/logout", methods=["POST"])
+def admin_logout():
+    session.pop('admin_logged_in', None)
+    flash("Вы вышли из системы", "success")
+    return redirect(url_for("admin_login"))
+
 @app.route("/admin")
+@requires_login  # <--- Добавлено
 def admin_index():
     return redirect(url_for("admin_products"))
 
 
 @app.route("/admin/products", methods=["GET", "POST"])
+@requires_login  # <--- Добавлено
 def admin_products():
     db = models.get_db()
     if request.method == "POST":
@@ -257,6 +297,7 @@ def admin_products():
 
 
 @app.route("/admin/products/<int:pid>/toggle", methods=["POST"])
+@requires_login  # <--- Добавлено
 def admin_toggle_product(pid):
     db = models.get_db()
     db.execute("UPDATE products SET is_active = 1 - is_active WHERE id=?", (pid,))
@@ -265,6 +306,7 @@ def admin_toggle_product(pid):
 
 
 @app.route("/admin/products/<int:pid>/delete", methods=["POST"])
+@requires_login  # <--- Добавлено
 def admin_delete_product(pid):
     db = models.get_db()
     row = db.execute("SELECT * FROM products WHERE id=?", (pid,)).fetchone()
@@ -279,6 +321,7 @@ def admin_delete_product(pid):
 
 
 @app.route("/admin/rooms", methods=["GET", "POST"])
+@requires_login  # <--- Добавлено
 def admin_rooms():
     db = models.get_db()
     if request.method == "POST":
@@ -308,6 +351,7 @@ def admin_rooms():
 
 
 @app.route("/admin/rooms/<int:rid>/delete", methods=["POST"])
+@requires_login  # <--- Добавлено
 def admin_delete_room(rid):
     db = models.get_db()
     db.execute("DELETE FROM rooms WHERE id=?", (rid,))
@@ -316,6 +360,7 @@ def admin_delete_room(rid):
 
 
 @app.route("/admin/orders")
+@requires_login  # <--- Добавлено
 def admin_orders():
     db = models.get_db()
     rows = db.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 200").fetchall()
@@ -329,6 +374,7 @@ def admin_orders():
 
 
 @app.route("/admin/orders/<int:oid>/resend", methods=["POST"])
+@requires_login  # <--- Добавлено
 def admin_resend_order(oid):
     db = models.get_db()
     row = db.execute("SELECT * FROM orders WHERE id=?", (oid,)).fetchone()
